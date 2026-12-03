@@ -1,10 +1,10 @@
-# PotholeWatch
+# PotholeWatch Kerala
 
-A pothole complaint register that runs as a **static website on GitHub Pages** — no server, no database, no hosting bill.
+A pothole reporting site for Kerala: people post a photo of the hazard with the exact place and time, others back it with a like, and everything lands in a Google Sheet you own — with an AI check that the photo is a real photo, not an AI-generated or stock image.
 
-Anyone can file a complaint with their **name, phone number, road, landmark, exact time, severity and photo**, and every complaint lands in a **spreadsheet-style register** you can filter, sort, print, and export straight into Excel or Google Sheets.
+Runs on GitHub Pages. No server to rent, no database to buy, no analytics, **₹0/month**.
 
-Live site: **https://rafeehh.github.io/potholewatch-pro/**
+Live: **https://rafeehh.github.io/potholewatch-pro/**
 
 ---
 
@@ -12,112 +12,107 @@ Live site: **https://rafeehh.github.io/potholewatch-pro/**
 
 | Screen | What you get |
 | --- | --- |
-| **Register** (`#/`) | A spreadsheet of every complaint: reference, date and time, reporter name, phone, district, road, landmark, hazard type, severity, status, photo thumbnail. Sort any column, filter by status or severity, search everything in one box. |
-| **File a complaint** (`#/report`) | Form with name, phone, district, road (with suggestions), nearest landmark, hazard type, severity, description, optional photo (camera or gallery), optional GPS pin. Time is stamped automatically. |
-| **Complaint detail** (`#/c/:id`) | Full record, large photo, coordinates with a Google Maps link, status workflow (New → Verified → In progress → Repaired / Rejected), council notes, delete, copy-summary. |
+| **Feed** | Photo posts of hazards, ranked. The three most-backed reports sit at the top with `#1`, `#2`, `#3`; every card shows severity, status, place, AI verdict, and a heart button to back it. Filters for all 14 Kerala districts, severity, and free-text search. Refreshes every 20 seconds. |
+| **Report** | Email-verified form: district → taluk → town/locality, road, hazard type, severity, description, live photo, optional GPS pin. The photo is downscaled in the browser, checked by Gemini, stored in Drive, and written to the Sheet. |
+| **Post page** | Full-size evidence photo, AI verdict with confidence and reason, coordinates and a Google Maps link, backers, status, moderator note. |
+| **Authenticator** (`/admin`) | Moderator-only spreadsheet of every complaint — reporter name, email, place, district/taluk, severity, AI verdict, backings, status dropdown, editable note, CSV export. |
+| **Sign in** | Email + 6-digit code, mailed by Apps Script. No passwords to leak. |
 
-Register toolbar actions:
+## Kerala coverage
 
-- **Export CSV** — the current filtered view, 17 columns, UTF-8 with BOM so Excel opens it correctly and Google Sheets imports it cleanly.
-- **Import** — read back a PotholeWatch CSV or JSON file; duplicates are skipped by reference.
-- **Backup JSON** — every row *including photos*, for moving data between devices.
-- **Print** — a clean printable table (nav and buttons are hidden).
-- **Reset demo data** — restore the bundled sample register.
+All 14 districts with their taluks (sub-districts) and reference towns for each:
 
-## The spreadsheet
+- **Thiruvananthapuram** — Thiruvananthapuram, Chirayinkeezhu, Neyyattinkara, Nedumangad, Varkala, Kattakada
+- **Kollam** — Kollam, Karunagappally, Kunnathur, Pathanapuram, Kottarakkara, Punalur
+- **Pathanamthitta** — Pathanamthitta, Adoor, Ranni, Kozhencherry, Mallappally, Thiruvalla
+- **Alappuzha** — Alappuzha, Chengannur, Karthikappally, Kuttanad, Mavelikkara, Cherthala
+- **Kottayam** — Kottayam, Changanassery, Kanjirappally, Meenachil, Vaikom
+- **Idukki** — Devikulam, Udumbanchola, Peerumade, Thodupuzha, Idukki
+- **Ernakulam** — Ernakulam, Kanayannur, Kochi, Paravur, Aluva, Muvattupuzha, Kunnathunad
+- **Thrissur** — Thrissur, Chalakudy, Kodungallur, Ollur, Wadakkanchery
+- **Palakkad** — Palakkad, Alathur, Chittur, Mannarkkad, Ottapalam, Pattambi
+- **Malappuram** — Malappuram, Tirur, Ponnani, Perinthalmanna, Nilambur, Kondotty, Tirurangadi
+- **Kozhikode** — Kozhikode, Koyilandy, Vadakara, Thamarassery
+- **Wayanad** — Vythiri, Mananthavady, Sulthan Bathery
+- **Kannur** — Kannur, Taliparamba, Thalassery, Iritty, Payyanur
+- **Kasaragod** — Kasaragod, Hosdurg, Vellarikundu, Manjeshwaram
 
-The CSV export has one row per complaint and these columns:
+The server rejects any district/taluk pair that is not in this list, and any GPS pin outside Kerala (8.1–12.9°N, 74.5–77.6°E).
 
-`Ref · Reported at · Reporter · Phone · District · Road · Landmark · Hazard type · Severity · Status · Description · Latitude · Longitude · GPS accuracy (m) · Photo · Notes · Updated at`
+## Architecture
 
-### Opening it as a sheet
-
-- **Excel:** double-click the downloaded `.csv`, or *Data → From Text/CSV*.
-- **Google Sheets:** *File → Import → Upload* and pick the CSV. Then share the sheet with whoever needs it, or publish it.
-- **Google Form alternative:** if you want live multi-user collection, point people at a Google Form and paste its response sheet back into the register with **Import**.
-
-## Where the data lives (read this)
-
-There is no backend. Complaints are stored in the browser that files them, in **IndexedDB** (photos included, shrunk to 1280 px so a 12 MP phone photo does not blow up storage).
-
-That means:
-
-- Each browser/device has its **own** register. Filing on your phone does not appear on your laptop by itself.
-- To move data around, use **Backup JSON** → *Import* on the other device, or hand over the **CSV**.
-- Clearing site data / "clear browsing history including site data" deletes the register. Export first.
-- Multiple people can each keep their own register and send the CSV to one coordinator who imports them all.
-
-This is the deliberate trade for zero cost and zero maintenance: no server to run, no database bill, no accounts, nothing that can be breached.
-
-## Run it locally
-
-```bash
-npm install
-npm run dev        # http://127.0.0.1:5173
-npm run build      # typecheck + production bundle in dist/
-npm run preview    # serve the built bundle
+```
+Browser (GitHub Pages, static)
+   │  POST text/plain JSON
+   ▼
+Google Apps Script web app  ← apps-script/Code.gs
+   ├── Google Sheet  "Reports / Likes / Sessions / Codes"
+   ├── Google Drive  "PotholeWatch Kerala Photos"
+   ├── Gmail (MailApp)  6-digit login codes
+   └── Gemini API       real-photo vs AI-generated check
 ```
 
-Node 20+.
+Why Apps Script: it is the only way to get a live, shared, writeable spreadsheet backend on a Google account for free, with email sending and Drive storage included. The site itself stays a static bundle, so hosting is free forever and there is no server process to keep alive.
 
-## Deploy to GitHub Pages
+## Setup
 
-The workflow in `.github/workflows/deploy.yml` builds and publishes on every push to `main`.
+Read **[SETUP.md](SETUP.md)** — it is a ten-minute walkthrough: create the sheet, paste `apps-script/Code.gs`, set two script properties (`ADMIN_EMAILS`, `GEMINI_API_KEY`), deploy as a web app, paste the `/exec` URL into `.env`.
 
-One-time setup:
+```bash
+cp .env.example .env    # paste your Apps Script /exec URL
+npm install
+npm run dev             # http://127.0.0.1:5173
+npm run build           # typecheck + bundle
+```
 
-1. Repo → **Settings → Pages**.
-2. **Build and deployment → Source: GitHub Actions**.
-3. Push to `main` (or run the workflow manually from the **Actions** tab).
+Push to `main` and `.github/workflows/deploy.yml` publishes the build.
 
-The site appears at `https://<user>.github.io/<repo>/`. Because the build uses relative asset paths and hash routing, it also works on a user page, a custom domain, or any subfolder — no rebuild or config change.
+## Anti-scam design
+
+- **Email verification** for every post and like — one inbox per account, codes expire in 10 minutes and allow 5 attempts.
+- **AI photo verification** (Gemini): rejects AI-generated images, screenshots, illustrations, stock/marketing photos and non-road-damage pictures; auto-verifies a confident real photo and sends everything ambiguous to a moderator.
+- **Duplicate guard** by district + place within 14 days — people are told to back the existing report instead.
+- **Rate limits** — 5 codes per hour per email, 5 reports per day per email.
+- **Server-side validation** of districts, taluks, text lengths, image type/size and coordinates.
+- **Minimal exposure** — reporter emails are never returned by public endpoints; session tokens are stored as SHA-256 hashes; the Gemini key lives only in Apps Script properties.
+- **Moderation override** — a human can verify, repair or reject any report, and the change is written straight into the Sheet.
+
+**Honest caveat:** no website can be "unhackable". This one has no secrets in client code and validates everything server-side, but a person with a verified email can still file a false report; that is what the AI check and moderators cover. See the limits section in [SETUP.md](SETUP.md).
+
+## Ranking
+
+`rank = backings × 3 + severity weight (critical 3 / medium 2 / low 1) + min(days open, 60) × 0.5`
+
+Backings are counted one per person per report, so a report cannot be inflated by clicking repeatedly.
 
 ## Project structure
 
 ```
 index.html                 app shell
-vite.config.ts             base: './' so it runs from any path
-.github/workflows/deploy.yml  build + publish to Pages
+vite.config.ts             base: './' — works at any GitHub Pages path
+.github/workflows/deploy.yml   build + publish on push
+apps-script/Code.gs        the whole backend (Sheet, Drive, Gmail, Gemini)
+SETUP.md                   backend setup walkthrough
 src/
-  App.tsx                  hash routes: register, report, detail
-  styles.css               dark civic-tech theme + print styles
-  components/
-    Layout.tsx             top bar, nav, footer
-    badges.tsx             severity/status badges, photo cell
-  lib/
-    types.ts               Complaint model, labels, districts, roads
-    db.ts                  IndexedDB read/write
-    register.ts            in-memory cache + persistence + ref numbering
-    useRegister.ts         React hook over the register
-    sheet.ts               CSV build/parse, JSON backup, search helpers
-    photo.ts               image downscaling, geolocation wrapper
-  data/seed.json           16 demo complaints (Sri Lanka roads)
-  pages/
-    SheetPage.tsx          the spreadsheet
-    ReportPage.tsx         the complaint form
-    ComplaintPage.tsx      single complaint + status workflow
-public/
-  favicon.svg
-  demo/*.jpg               sample evidence photos
+  config.ts                VITE_API_URL
+  lib/api.ts               typed client + shared labels
+  lib/session.tsx          email-code session context
+  lib/places.ts            14 districts, taluks, towns
+  lib/photo.ts             image downscaling + geolocation
+  lib/format.ts            date/coordinate formatting
+  components/Layout.tsx    nav, session chip, footer
+  components/PostCard.tsx  photo post with like + AI badge
+  pages/Feed.tsx           ranked feed, filters, 20 s refresh
+  pages/ReportPage.tsx     report form
+  pages/PostPage.tsx       single report + AI verdict
+  pages/Login.tsx          email → code → session
+  pages/AdminPage.tsx      moderator spreadsheet + CSV export
+public/demo/*.jpg          sample photos used while testing
 ```
 
-## Demo data
+## Local testing without a backend
 
-The first load seeds 16 realistic complaints on Galle Road, Baseline Road, Havelock Road, Duplication Road, Kotte Road, High Level Road and Union Place, with three bundled evidence photos. They are ordinary rows: edit their status, add notes, delete them, or wipe everything with **Reset demo data**.
-
-## Limits / non-goals
-
-- Not a multi-user realtime system: no shared backend, no live sync, no server-side validation. Anyone can edit or delete rows in their own browser — which is fine for a personal/council register you export, not for adversarial public input.
-- Photos are stored uncompressed beyond the 1280 px downscale; a very large register will eventually hit the browser's storage quota, and the page will warn you.
-- No automatic geocoding: coordinates come from the device GPS or are typed in.
-- CSV import maps columns by header name and skips rows it cannot understand.
-
-## Roadmap ideas
-
-- Optional Google Apps Script / Google Sheets endpoint so submissions land in one shared sheet.
-- Map view plotting every complaint by coordinates.
-- Duplicate detection by distance when a second person reports the same hole.
-- Severity-based priority score and SLA ageing report.
+Point `VITE_API_URL` at any server that speaks the same JSON envelope (`{action, ...}` → `{ok:true, ...}`). Actions are listed at the top of `apps-script/Code.gs`.
 
 ## License
 
