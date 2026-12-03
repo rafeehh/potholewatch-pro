@@ -1,199 +1,124 @@
-# PotholeWatch Pro
+# PotholeWatch
 
-A crowdsourced, **verification-first** civic road-hazard platform: residents report potholes,
-collapses and broken surfaces with locked photo evidence and GPS, the community confirms or
-flags each report, and a transparent risk score keeps a live leaderboard of the worst roads.
+A pothole complaint register that runs as a **static website on GitHub Pages** — no server, no database, no hosting bill.
 
-> Built as an interactive demo. Every report you file goes through the same verification pipeline
-> a real deployment would use, and the score updates on screen as confirmations arrive.
+Anyone can file a complaint with their **name, phone number, road, landmark, exact time, severity and photo**, and every complaint lands in a **spreadsheet-style register** you can filter, sort, print, and export straight into Excel or Google Sheets.
 
----
-
-## Why it exists
-
-Most complaint portals accept anything, so nothing is trusted and nothing gets fixed. PotholeWatch
-Pro flips that: a report is only a *claim* until independent residents and a municipal desk validate
-it. The result is a ranked, auditable work queue that a council can actually act on.
+Live site: **https://rafeehh.github.io/potholewatch-pro/**
 
 ---
 
-## Feature tour
+## What it does
 
-| Area | What it does |
+| Screen | What you get |
 | --- | --- |
-| **Dashboard** (`/`) | Live totals, the top hazards, a schematic risk map of the city, and the current leaderboard snapshot. |
-| **Report a hazard** (`/report`) | 4-step wizard: pick the road → capture GPS → capture photo in-app → set type and severity. |
-| **Verification queue** (`/queue`) | Unverified reports waiting for peer review. Anyone can confirm ("I witnessed this too!") or flag. |
-| **Leaderboard** (`/leaderboard`) | All road stretches ranked by Hazard Risk Score. Rank #1 wears a **Red Alert** badge. |
-| **Road detail** (`/roads/:id`) | One stretch broken into reaches, with its reports, votes and score breakdown. |
-| **Hazard detail** (`/hazards/:id`) | Evidence, locked metadata, score breakdown, witnesses, comments and status history. |
-| **Municipal desk** (`/municipal`) | Ops view of everything awaiting repair, plus resolve / reinstate / reject actions. Demo access is open to all visitors. |
+| **Register** (`#/`) | A spreadsheet of every complaint: reference, date and time, reporter name, phone, district, road, landmark, hazard type, severity, status, photo thumbnail. Sort any column, filter by status or severity, search everything in one box. |
+| **File a complaint** (`#/report`) | Form with name, phone, district, road (with suggestions), nearest landmark, hazard type, severity, description, optional photo (camera or gallery), optional GPS pin. Time is stamped automatically. |
+| **Complaint detail** (`#/c/:id`) | Full record, large photo, coordinates with a Google Maps link, status workflow (New → Verified → In progress → Repaired / Rejected), council notes, delete, copy-summary. |
 
-### Evidence integrity
+Register toolbar actions:
 
-- Photo or video must be **captured in-app**, not uploaded from the gallery.
-- The capture timestamp is read from the file itself and must fall inside a **45-minute window**;
-  files older than 12 hours are rejected outright.
-- GPS must be captured at the scene and land **within 2 km** of the selected road's anchor point.
-- The server re-validates capture time, file timestamp, MIME type and coordinates — the browser is
-  never trusted. Rejections return typed error codes (`CAPTURE_STALE`, `GEO_MISMATCH`, …).
-- **Duplicate guard:** the same hazard type on the same road within **150 m** in the last 48 hours
-  is refused, so one pothole cannot be reported ten times.
-- **Rate limit:** 5 reports per hour per device.
-- The browser cannot vote on its own report (`OWN_REPORT`).
+- **Export CSV** — the current filtered view, 17 columns, UTF-8 with BOM so Excel opens it correctly and Google Sheets imports it cleanly.
+- **Import** — read back a PotholeWatch CSV or JSON file; duplicates are skipped by reference.
+- **Backup JSON** — every row *including photos*, for moving data between devices.
+- **Print** — a clean printable table (nav and buttons are hidden).
+- **Reset demo data** — restore the bundled sample register.
 
-### Multi-layer verification
+## The spreadsheet
 
-1. **Device identity** — a signed, HMAC-protected session cookie per device (no passwords, no SMS).
-   Described honestly in the UI as *device verified*, not identity verified.
-2. **Community peer review** — independent residents confirm from the queue.
-3. **Thresholds** — **3 independent confirmations** promote a report to *Verified*;
-   **3 flags** freeze the hazard and escalate it to admin review.
-4. **Status is recomputed from live votes**, never cached — withdrawing a confirmation can demote a
-   verified hazard back to pending, and withdrawing a flag restores it.
-5. **Municipal oversight** — the desk can resolve, reinstate (which clears flags) or reject.
+The CSV export has one row per complaint and these columns:
 
-### Hazard Risk Score
+`Ref · Reported at · Reporter · Phone · District · Road · Landmark · Hazard type · Severity · Status · Description · Latitude · Longitude · GPS accuracy (m) · Photo · Notes · Updated at`
 
-```
-Score = (Verified Reports × Severity Weight)
-      + (Community Upvotes × 2)
-      + (Unresolved Days × 1.5)
-```
+### Opening it as a sheet
 
-| Severity | Weight |
-| --- | --- |
-| Critical | 50 |
-| Medium | 25 |
-| Low | 10 |
+- **Excel:** double-click the downloaded `.csv`, or *Data → From Text/CSV*.
+- **Google Sheets:** *File → Import → Upload* and pick the CSV. Then share the sheet with whoever needs it, or publish it.
+- **Google Form alternative:** if you want live multi-user collection, point people at a Google Form and paste its response sheet back into the register with **Import**.
 
-Roads are ranked by the summed score of their open hazards, so a street accumulates risk while it
-stays unrepaired — the ageing term means **ignoring a hazard makes it rank worse over time**. A
-fully resolved road shows a green **Resolved** badge instead of a rank.
+## Where the data lives (read this)
 
----
+There is no backend. Complaints are stored in the browser that files them, in **IndexedDB** (photos included, shrunk to 1280 px so a 12 MP phone photo does not blow up storage).
 
-## Tech stack
+That means:
 
-- **Client:** React 18 + TypeScript (strict) + React Router 6, hand-written CSS design system
-  (no UI framework), inline SVG icon set and a schematic SVG risk map that works offline.
-- **Server:** Express 4 + Multer for uploads, HMAC-signed session cookies.
-- **Persistence:** a JSON file (`data/db.json`) plus uploaded evidence in `data/uploads` — no
-  database or native module required, so `npm install` stays fast and portable.
-- **Dev:** Vite runs in middleware mode *inside* the Express server, so one process and one port
-  serve both the API and the client.
-- **Prod:** `tsc -b && vite build`, then Express serves `dist` with history fallback.
+- Each browser/device has its **own** register. Filing on your phone does not appear on your laptop by itself.
+- To move data around, use **Backup JSON** → *Import* on the other device, or hand over the **CSV**.
+- Clearing site data / "clear browsing history including site data" deletes the register. Export first.
+- Multiple people can each keep their own register and send the CSV to one coordinator who imports them all.
 
----
+This is the deliberate trade for zero cost and zero maintenance: no server to run, no database bill, no accounts, nothing that can be breached.
 
-## Getting started
+## Run it locally
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+npm run dev        # http://127.0.0.1:5173
+npm run build      # typecheck + production bundle in dist/
+npm run preview    # serve the built bundle
 ```
 
-Other scripts:
+Node 20+.
 
-```bash
-npm run build        # typecheck + production build into dist/
-npm start            # build, then serve production on http://localhost:5173
-```
+## Deploy to GitHub Pages
 
-Environment variables:
+The workflow in `.github/workflows/deploy.yml` builds and publishes on every push to `main`.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `5173` | HTTP port (falls back to 5173 if unset or `0`). |
-| `HOST` | `127.0.0.1` | Set to `0.0.0.0` to open the dev server to a phone on your LAN. |
-| `PW_SECRET` | dev value | HMAC secret for session cookies — **set this in any real deployment**. |
+One-time setup:
 
-> Geolocation is only available on `localhost` or HTTPS. When testing over plain-HTTP LAN, the
-> wizard falls back to a road-anchor position.
+1. Repo → **Settings → Pages**.
+2. **Build and deployment → Source: GitHub Actions**.
+3. Push to `main` (or run the workflow manually from the **Actions** tab).
 
----
-
-## Demo data
-
-The repository ships a seeded scenario (no database needed): 7 road stretches around Colombo,
-14 residents, 17 reports and 55 confirmation votes, including one flagged hazard, five pending
-reports and two resolved ones — so the ageing penalty, the Red Alert rank and the Resolved badge
-all show real values on first load.
-
-Delete the `data/` folder at any time to reseed from scratch (it is gitignored).
-
-Sample evidence for the uploader lives in `public/demo/` so the capture flow can be demonstrated
-without standing in traffic.
-
----
+The site appears at `https://<user>.github.io/<repo>/`. Because the build uses relative asset paths and hash routing, it also works on a user page, a custom domain, or any subfolder — no rebuild or config change.
 
 ## Project structure
 
 ```
-index.html            Vite entry
-vite.config.ts        React plugin, build outDir
-server/
-  index.js            Express app: sessions, upload validation, votes, municipal actions, Vite middleware
-  store.js            Seed data, JSON persistence, scoring and thresholds
-  start-prod.js       Cross-platform production launcher
+index.html                 app shell
+vite.config.ts             base: './' so it runs from any path
+.github/workflows/deploy.yml  build + publish to Pages
 src/
-  App.tsx             Routes and layout shell
-  pages/              Dashboard, Leaderboard, Queue, ReportPage, RoadPage, HazardPage, Municipal, NotFound
-  components/         Layout, Icon, ui primitives, HazardCard, RiskMap, RiskTable
-  lib/                api client + types, formatting, session provider, useApi, stats helpers
-  styles.css          Design system, components and responsive rules
+  App.tsx                  hash routes: register, report, detail
+  styles.css               dark civic-tech theme + print styles
+  components/
+    Layout.tsx             top bar, nav, footer
+    badges.tsx             severity/status badges, photo cell
+  lib/
+    types.ts               Complaint model, labels, districts, roads
+    db.ts                  IndexedDB read/write
+    register.ts            in-memory cache + persistence + ref numbering
+    useRegister.ts         React hook over the register
+    sheet.ts               CSV build/parse, JSON backup, search helpers
+    photo.ts               image downscaling, geolocation wrapper
+  data/seed.json           16 demo complaints (Sri Lanka roads)
+  pages/
+    SheetPage.tsx          the spreadsheet
+    ReportPage.tsx         the complaint form
+    ComplaintPage.tsx      single complaint + status workflow
 public/
-  demo/               Sample evidence images
   favicon.svg
-data/                 Runtime JSON store + uploads (gitignored, created on first run)
+  demo/*.jpg               sample evidence photos
 ```
 
----
+## Demo data
 
-## API reference
+The first load seeds 16 realistic complaints on Galle Road, Baseline Road, Havelock Road, Duplication Road, Kotte Road, High Level Road and Union Place, with three bundled evidence photos. They are ordinary rows: edit their status, add notes, delete them, or wipe everything with **Reset demo data**.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/session` | Current device identity and permission flags. |
-| `POST` | `/api/session` | Create/rotate the signed device session. |
-| `GET` | `/api/dashboard` | Aggregates for the dashboard (totals, top hazards, city risk). |
-| `GET` | `/api/roads` | All road stretches with scores and ranks. |
-| `GET` | `/api/roads/:id` | One road with its reaches and reports. |
-| `GET` | `/api/queue` | Pending reports for peer review. |
-| `GET` | `/api/hazards/:id` | Full hazard record with breakdown, votes and comments. |
-| `POST` | `/api/hazards/:id/vote` | Confirm or withdraw a confirmation. |
-| `POST` | `/api/hazards/:id/comments` | Add a comment. |
-| `POST` | `/api/reports` | File a report (multipart: evidence + `capturedAt` + GPS + road). |
-| `GET` | `/api/municipal` | Ops queue: flagged and awaiting repair. |
-| `POST` | `/api/hazards/:id/resolve` | Mark repaired. |
-| `POST` | `/api/hazards/:id/reinstate` | Return to the queue and clear flags. |
-| `POST` | `/api/hazards/:id/reject` | Reject a report as invalid. |
+## Limits / non-goals
 
----
+- Not a multi-user realtime system: no shared backend, no live sync, no server-side validation. Anyone can edit or delete rows in their own browser — which is fine for a personal/council register you export, not for adversarial public input.
+- Photos are stored uncompressed beyond the 1280 px downscale; a very large register will eventually hit the browser's storage quota, and the page will warn you.
+- No automatic geocoding: coordinates come from the device GPS or are typed in.
+- CSV import maps columns by header name and skips rows it cannot understand.
 
-## Limitations
+## Roadmap ideas
 
-- **Demo-grade auth.** Identity is a device cookie, not a verified person. Anyone can use the
-  municipal desk — it is labelled "Demo access" in the UI on purpose.
-- **Single-node storage.** A JSON file is perfect for a demo and wrong for production: no
-  concurrency control, no backups, no horizontal scaling.
-- **Schematic map.** The map is an SVG layout, not real GIS tiles, so it works fully offline.
-- **No real integrations.** Nothing is sent to a municipal system, and no notifications are sent.
-
----
-
-## Roadmap
-
-- Replace the JSON store with Postgres + object storage; keep uploads in a bucket, not on disk.
-- Real auth (OTP or OAuth) with per-resident reputation weighted into verification.
-- Server-side perceptual-hash duplicate detection instead of the 150 m / 48 h heuristic.
-- Real map tiles and GIS road geometry, with per-segment scoring.
-- Municipal export (CSV / work-order API) and SLA timers per severity.
-- Push notifications when a hazard you confirmed is repaired.
-- Offline-first PWA capture for areas with poor connectivity.
-
----
+- Optional Google Apps Script / Google Sheets endpoint so submissions land in one shared sheet.
+- Map view plotting every complaint by coordinates.
+- Duplicate detection by distance when a second person reports the same hole.
+- Severity-based priority score and SLA ageing report.
 
 ## License
 
-MIT — do what you like, no warranty. Civic data belongs to the people who reported it.
+MIT.
