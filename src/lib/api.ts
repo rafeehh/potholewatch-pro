@@ -68,7 +68,7 @@ export class ApiError extends Error {
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
   if (!API_URL) {
-    throw new ApiError('The backend is not connected yet. Add your Apps Script URL to .env and rebuild.', 'NOT_CONFIGURED');
+    throw new ApiError('The service is unavailable right now. Please try again shortly.', 'NOT_CONFIGURED');
   }
   let response: Response;
   try {
@@ -80,14 +80,14 @@ async function call<T>(action: string, payload: Record<string, unknown> = {}): P
       redirect: 'follow',
     });
   } catch {
-    throw new ApiError('Could not reach the backend. Check your connection and try again.', 'NETWORK');
+    throw new ApiError('Could not reach the service. Check your connection and try again.', 'NETWORK');
   }
   const text = await response.text();
   let data: { ok?: boolean; error?: { message?: string; code?: string }; [key: string]: unknown } | null = null;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new ApiError('The backend returned an unexpected response. Check the Apps Script deployment.', 'BAD_RESPONSE');
+    throw new ApiError('The service returned an unexpected response. Please try again.', 'BAD_RESPONSE');
   }
   if (!data || data.ok !== true) {
     throw new ApiError(data?.error?.message || 'Request failed.', data?.error?.code || 'ERROR');

@@ -85,7 +85,7 @@ export default function AdminPage() {
         <section className="auth-card">
           <div className="page-kicker">Authenticator</div>
           <h1 className="page-title">Moderator sign in</h1>
-          <p className="page-sub">This spreadsheet view is limited to the admin emails configured in Apps Script.</p>
+          <p className="page-sub">The register is restricted to verified moderator accounts.</p>
           <Link className="btn primary" to="/login" style={{ marginTop: 14 }}>
             Sign in
           </Link>
@@ -98,10 +98,7 @@ export default function AdminPage() {
     return (
       <div className="empty">
         <h3>Not a moderator account</h3>
-        <p>
-          {user.email} can file and back reports but cannot open the register. Add the address to <code>ADMIN_EMAILS</code> in the
-          Apps Script project settings to grant access.
-        </p>
+        <p>{user.email} can file and back reports but cannot open the register. Ask a moderator to grant access.</p>
         <Link className="btn primary" to="/">
           Back to the feed
         </Link>
@@ -116,8 +113,8 @@ export default function AdminPage() {
           <div className="page-kicker">Authenticator · moderators only</div>
           <h1 className="page-title">Complaint register</h1>
           <p className="page-sub">
-            The same rows your Google Sheet holds, with the AI verdict and the reporter's email. Verify, repair or reject, and the
-            public feed updates on its next refresh.
+            Every row in the live register, with the AI verdict and the reporter's email. Verify, repair or reject, and the public
+            grid updates on its next refresh.
           </p>
         </div>
         <div className="actions">
@@ -254,7 +251,7 @@ export default function AdminPage() {
             {filtered.length} of {posts.length} reports
           </span>
           <span>·</span>
-          <span>Everything here is also in your Google Sheet</span>
+          <span>Live register · moderators only</span>
         </div>
       </section>
     </>

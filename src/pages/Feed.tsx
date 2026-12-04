@@ -20,6 +20,10 @@ export default function Feed() {
   const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
+    if (!isConfigured()) {
+      setLoading(false);
+      return;
+    }
     try {
       const data = await api.listPosts(token ?? undefined);
       setPosts(data.posts);
@@ -61,44 +65,18 @@ export default function Feed() {
     [posts],
   );
 
-  if (!isConfigured()) {
-    return (
-      <>
-        <div className="page-head">
-          <div>
-            <div className="page-kicker">Setup needed</div>
-            <h1 className="page-title">Connect your Google Sheet</h1>
-            <p className="page-sub">
-              This site has no server and no demo data. Reports, likes, email logins and the AI photo check all run through a
-              free Google Apps Script endpoint that writes to your own spreadsheet.
-            </p>
-          </div>
-        </div>
-        <section className="panel setup-panel">
-          <h2>Three steps, about ten minutes, entirely free</h2>
-          <ol>
-            <li>
-              Create a Google Sheet named <strong>PotholeWatch Kerala</strong>.
-            </li>
-            <li>
-              Open <strong>Extensions → Apps Script</strong>, paste the contents of <code>apps-script/Code.gs</code> from this
-              repository, and set the script properties <code>GEMINI_API_KEY</code> and <code>ADMIN_EMAILS</code>.
-            </li>
-            <li>
-              <strong>Deploy → New deployment → Web app</strong>, execute as yourself, access <em>Anyone</em>. Copy the URL into a
-              file called <code>.env</code> as <code>VITE_API_URL=…</code> and rebuild.
-            </li>
-          </ol>
-          <p>
-            Full walkthrough, including the sheet columns and the AI prompt: <code>SETUP.md</code>.
-          </p>
-        </section>
-      </>
-    );
-  }
-
   return (
     <>
+      <div className="hud-strip" aria-hidden="true">
+        <span className="hud-live">
+          <i /> live grid
+        </span>
+        <span>kerala · 14 sectors</span>
+        <span>neural photo verify</span>
+        <span>email-gated identities</span>
+        <span className="hud-scan">scanning 24/7</span>
+      </div>
+
       <section className="hero">
         <div className="hero-copy">
           <div className="page-kicker">Kerala · community verified</div>
@@ -106,8 +84,8 @@ export default function Feed() {
             Report a pothole. <span className="hero-accent">Everyone sees it.</span>
           </h1>
           <p className="page-sub">
-            Photos, exact place and time, an AI check that the picture is real, and a council register in your own Google Sheet.
-            Every report is public, every report can be backed by the people who ride past it.
+            Photo evidence, exact coordinates and a timestamp — screened by AI for authenticity, then ranked by the people who
+            ride past it. One live register for all 14 districts.
           </p>
           <div className="actions" style={{ marginTop: 14 }}>
             <Link className="btn primary" to="/report">
@@ -139,6 +117,7 @@ export default function Feed() {
       </section>
 
       {error && <div className="form-error">{error}</div>}
+
 
       {ranked.length > 0 && (
         <>

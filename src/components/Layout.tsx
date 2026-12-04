@@ -15,7 +15,7 @@ export default function Layout() {
           </span>
           <span>
             {APP_NAME}
-            <small>Road hazard register</small>
+            <small>Live hazard grid</small>
           </span>
         </Link>
         <nav className="nav" aria-label="Main">
@@ -53,7 +53,7 @@ export default function Layout() {
         <footer className="foot">
           <span>Kerala only · {new Date().getFullYear()} · free and open source</span>
           <Link to="/report">Report a pothole</Link>
-          <span>Photos and reports are checked by AI and by moderators</span>
+          <span>AI-screened evidence · moderator verified</span>
         </footer>
       </main>
     </>

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { isConfigured } from '../config';
 import { useSession } from '../lib/session';
 
 export default function Login() {
@@ -54,12 +53,6 @@ export default function Login() {
           scam accounts out of the register, and lets you remove your own report later.
         </p>
 
-        {!isConfigured() && (
-          <div className="form-error">
-            The backend is not connected. Follow SETUP.md to deploy the Apps Script endpoint, then add its URL to <code>.env</code>.
-          </div>
-        )}
-
         {step === 'email' ? (
           <form onSubmit={sendCode} className="stack" style={{ marginTop: 18 }}>
             <div className="field">
@@ -89,7 +82,7 @@ export default function Login() {
               />
               <span className="hint">Kerala residents only. The email is never shown publicly.</span>
             </div>
-            <button className="btn primary" type="submit" disabled={busy || !isConfigured()}>
+            <button className="btn primary" type="submit" disabled={busy}>
               {busy ? 'Sending code…' : 'Email me a code'}
             </button>
           </form>
