@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, HAZARD_LABEL, SEVERITY_LABEL, STATUS_LABEL } from '../lib/api';
+import { api, HAZARD_LABEL, SEVERITY_LABEL, STATUS_LABEL, track } from '../lib/api';
 import type { Post } from '../lib/api';
 import { coords, formatDateTime, timeAgo } from '../lib/format';
 import { useSession } from '../lib/session';
@@ -19,6 +19,7 @@ export default function PostPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const viewed = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -26,6 +27,10 @@ export default function PostPage() {
       const data = await api.getPost(id, token ?? undefined);
       setPost(data.post);
       setError(null);
+      if (viewed.current !== id) {
+        viewed.current = id;
+        track('post.view', token ?? undefined, id);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load this report.');
     } finally {

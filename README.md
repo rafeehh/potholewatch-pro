@@ -46,17 +46,20 @@ Browser (GitHub Pages, static)
    │  POST text/plain JSON
    ▼
 Google Apps Script web app  ← apps-script/Code.gs
-   ├── Google Sheet  "Reports / Likes / Sessions / Codes"
+   ├── Google Sheet  "Dashboard / Reports / Likes / Sessions / Codes / Events"
+   │     created, formatted and appended to automatically
    ├── Google Drive  "PotholeWatch Kerala Photos"
    ├── Gmail (MailApp)  6-digit login codes
    └── Gemini API       real-photo vs AI-generated check
 ```
 
+Every write from every visitor is appended to the sheet as it happens — reports, backings, sign-ins, page opens and moderator edits — so the register is always current without an export, cron job or sync step.
+
 Why Apps Script: it is the only way to get a live, shared, writeable spreadsheet backend on a Google account for free, with email sending and Drive storage included. The site itself stays a static bundle, so hosting is free forever and there is no server process to keep alive.
 
 ## Setup
 
-Read **[SETUP.md](SETUP.md)** — it is a ten-minute walkthrough: create the sheet, paste `apps-script/Code.gs`, set two script properties (`ADMIN_EMAILS`, `GEMINI_API_KEY`), deploy as a web app, paste the `/exec` URL into `.env`.
+Read **[SETUP.md](SETUP.md)** — paste `apps-script/Code.gs` into a new Apps Script project, add a free `GEMINI_API_KEY` if you want the photo check, deploy it as a web app, and point the build at the `/exec` URL. The spreadsheet, its tabs, the dashboard and the Drive folder are created by the script on the first request; the deploying account is the moderator automatically.
 
 ```bash
 cp .env.example .env    # paste your Apps Script /exec URL

@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, HAZARD_LABEL, HAZARD_ORDER, SEVERITY_LABEL, SEVERITY_ORDER } from '../lib/api';
+import { api, HAZARD_LABEL, HAZARD_ORDER, SEVERITY_LABEL, SEVERITY_ORDER, track } from '../lib/api';
 import type { HazardType, Severity } from '../lib/api';
 import { compressPhoto, readPosition } from '../lib/photo';
 import { DISTRICT_NAMES, taluksFor, townsFor } from '../lib/places';
@@ -47,6 +47,10 @@ export default function ReportPage() {
 
   const taluks = useMemo(() => taluksFor(form.district), [form.district]);
   const towns = useMemo(() => townsFor(form.district), [form.district]);
+
+  useEffect(() => {
+    track('report.open', token ?? undefined);
+  }, [token]);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => {

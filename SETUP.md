@@ -1,80 +1,88 @@
-# Setup — connect your own Google Sheet (free)
+# Setup — paste once, deploy once, everything else is automatic
 
-The website is static: it has no server of its own and holds no demo data. Everything live — reports, likes, email codes, the AI photo check — goes through a Google Apps Script web app that writes into a spreadsheet **you** own.
+The website is static: it has no server of its own and holds no demo data. Everything live — reports, backings, email codes, the AI photo check — goes through a Google Apps Script web app that writes into a spreadsheet **you** own.
 
-Total cost: **₹0**. Free Google account, free Gemini API key, free GitHub Pages hosting.
+You do not build the spreadsheet. On the first request the script creates it, adds every tab and header, formats them, makes the `Dashboard`, creates the Drive photo folder and starts appending data. The Google account that deploys the web app is automatically the moderator — no email list to fill in.
+
+Total cost: **₹0**. Free Google account, free Gemini key, free GitHub Pages hosting.
 
 ---
 
-## 1. Create the spreadsheet
+## 1. Add the backend script
 
-1. Go to [sheets.new](https://sheets.new) and name it **PotholeWatch Kerala**.
-2. That is the register. You do not need to add tabs or headers: the script creates `Reports`, `Likes`, `Sessions` and `Codes` on first call.
-
-## 2. Add the backend script
-
-1. In the sheet: **Extensions → Apps Script**.
-2. Delete the placeholder `myFunction`, then paste the whole of [`apps-script/Code.gs`](apps-script/Code.gs) from this repository.
+1. Open <https://script.new> (a new standalone Apps Script project). Name it `PotholeWatch Kerala`.
+2. Delete the placeholder `myFunction`, then paste the whole of [`apps-script/Code.gs`](apps-script/Code.gs).
 3. Save (Ctrl/Cmd + S).
 
-## 3. Set the script properties
+Do not create a spreadsheet first — the script makes its own and remembers it in `SHEET_ID`.
+
+## 2. Optional: the AI photo check
 
 **Project Settings (⚙) → Script properties → Add script property**:
 
 | Property | Value | Required |
 | --- | --- | --- |
-| `ADMIN_EMAILS` | Your Gmail address, comma separated for more moderators | Yes |
-| `GEMINI_API_KEY` | Free key from <https://aistudio.google.com/apikey> | Yes, for the AI check |
+| `GEMINI_API_KEY` | Free key from <https://aistudio.google.com/apikey> | Only for the AI check |
 | `GEMINI_MODEL` | `gemini-2.0-flash` (default) | No |
+| `ADMIN_EMAILS` | Extra moderators, comma separated | No — the deploying account is already a moderator |
 | `SESSION_DAYS` | `30` (default) | No |
 
-Without `GEMINI_API_KEY` the site still works, but every report is marked **"Photo not checked"** and goes to moderators as pending. No AI verdict is invented.
+Without `GEMINI_API_KEY` the site still works, but every report is marked **"Photo not checked"** and stays pending. No AI verdict is invented.
 
-## 4. Deploy the web app
+## 3. Deploy the web app
 
 1. **Deploy → New deployment → Web app**.
 2. **Execute as:** *Me*. **Who has access:** *Anyone*.
-3. Click **Deploy**, authorise the permissions (Sheets, Drive, Gmail — all needed).
+3. **Deploy**, then authorise the permissions (Sheets, Drive, Gmail — all needed).
 4. Copy the **Web app URL** (it ends in `/exec`).
 
-Re-deploy (or "Manage deployments → Edit → New version") every time you edit `Code.gs`.
+Re-deploy (**Manage deployments → Edit → New version**) whenever you edit `Code.gs`.
 
-## 5. Point the site at it
+## 4. Point the site at it
+
+The URL is public, so it is safe to ship. Pick one:
+
+- **Repository secret (recommended):** GitHub → Settings → Secrets and variables → Actions → **New repository secret** named `VITE_API_URL`, value = the `/exec` URL. The workflow passes it to the build.
+- **Local development:** `cp .env.example .env`, paste the URL as `VITE_API_URL`, then `npm run dev`.
 
 ```bash
-cp .env.example .env
-# paste the URL into .env
-# VITE_API_URL=https://script.google.com/macros/s/XXXX/exec
-
 npm install
 npm run dev      # local test
 npm run build    # production bundle
 ```
 
-The deployed site needs the same value. Pick one:
+> Never put the Gemini key anywhere in this repository or in `.env` — it lives only in Apps Script → Script properties, server-side.
 
-- **Repository secret (recommended):** GitHub → Settings → Secrets and variables → Actions → **New repository secret** named `VITE_API_URL`, value = the `/exec` URL. The workflow passes it to the build.
-- **Committed file:** create `.env.production` with `VITE_API_URL=…` and commit it. The URL is public, so this is safe — but never commit `GEMINI_API_KEY`.
+## 5. What happens from then on
 
-> `.env` is git-ignored. The only value in it is your public Apps Script URL — never put the Gemini key there. The key lives only in Apps Script → Script properties, server-side.
+The first visitor's request creates everything. Every action after that is appended to the spreadsheet as it happens, from every user, with no exports, no sync job and no manual step:
 
-## 6. First run
+| Action | Where it lands |
+| --- | --- |
+| Report filed | `Reports` row + photo in Drive + `Events` row |
+| Backing added or removed | `Likes` row and the `Likes` count on the report |
+| Email code sent / sign-in | `Codes` and `Sessions` rows + `Events` row |
+| Feed, report form or post opened | `Events` row (`feed.open`, `report.open`, `post.view`) |
+| Moderator changes a status or note | `Reports` row updated + `Events` row |
 
-1. Open the site, click **Sign in**, enter your email → check your inbox for the 6-digit code.
-2. Signing in with an address listed in `ADMIN_EMAILS` unlocks **Authenticator** (the spreadsheet view of every complaint, including reporter emails and AI verdicts).
-3. File one report with a real pothole photo. You should see:
-   - a row in the `Reports` tab,
+## The tabs the script keeps
+
+- **Dashboard** — live counts (reports, verified, pending, backings, districts, sign-ins, actions), per-district totals, top 5 by backings, latest activity. All formulas: it updates itself.
+- **Reports** — `ID · CreatedAt · Email · Name · District · Taluk · Place · Road · HazardType · Severity · Description · Lat · Lng · Accuracy · PhotoFileId · PhotoUrl · AiVerdict · AiConfidence · AiReason · Status · Likes · AdminNote · UpdatedAt`
+- **Likes** — one row per person per report, so backing stays idempotent and countable.
+- **Sessions** — SHA-256 hashes of login tokens, never the tokens themselves.
+- **Codes** — one-time codes with an expiry and an attempt counter (pruned after two days).
+- **Events** — the audit trail: timestamp, action, email, report id, detail, outcome. Trimmed automatically if it passes 60,000 rows.
+
+## First run check
+
+1. Open the site, click **Sign in**, enter your email → the 6-digit code arrives.
+2. The deploying Google account unlocks **Authenticator** (the register view with reporter emails and AI verdicts).
+3. File one report with a real pothole photo. Within a few seconds you should see:
+   - a row in `Reports` and a line in `Events`,
    - the photo in the Drive folder `PotholeWatch Kerala Photos`,
-   - an AI verdict in the row,
+   - the AI verdict in the row,
    - a card on the public feed within ~20 seconds.
-
-## What the sheet holds
-
-`Reports` columns: `ID · CreatedAt · Email · Name · District · Taluk · Place · Road · HazardType · Severity · Description · Lat · Lng · Accuracy · PhotoFileId · PhotoUrl · AiVerdict · AiConfidence · AiReason · Status · Likes · AdminNote · UpdatedAt`
-
-- `Likes` — one row per person per report, so backing is idempotent and countable.
-- `Sessions` — SHA-256 hashes of login tokens, never the tokens themselves.
-- `Codes` — one-time codes with an expiry and an attempt counter.
 
 ## How the anti-scam checks work
 
@@ -86,6 +94,7 @@ The deployed site needs the same value. Pick one:
 3. **Duplicate guard** — the same place reported in the last 14 days returns an error asking people to back the existing report instead.
 4. **Rate limits** — 5 codes per hour per email, 5 reports per day per email.
 5. **Server-side validation** — district/taluk must be real Kerala entries, text is length-capped and stripped, coordinates must fall inside Kerala (8.1–12.9°N, 74.5–77.6°E), images are decoded and size-capped.
+6. **Write locking** — every write runs under `LockService`, so two people submitting at the same moment cannot overwrite each other's row or lose a backing.
 
 ## Honest limits
 
@@ -100,7 +109,7 @@ The deployed site needs the same value. Pick one:
 | Piece | Service | Cost |
 | --- | --- | --- |
 | Website hosting | GitHub Pages | Free |
-| Database + register | Google Sheets | Free |
+| Database + register + dashboard | Google Sheets | Free |
 | Photos | Google Drive (15 GB) | Free |
 | Login codes | Gmail via MailApp | Free (quota ~100/day) |
 | AI photo check | Gemini API free tier | Free (rate limited) |

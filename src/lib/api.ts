@@ -117,7 +117,18 @@ export const api = {
 
   adminUpdate: (token: string, id: string, status: PostStatus, adminNote: string) =>
     call<{ post: Post }>('admin.update', { token, id, status, adminNote }),
+
+  logEvent: (event: string, token?: string, reportId?: string, detail?: string) =>
+    call<{ logged: boolean }>('events.log', { event, token: token ?? '', reportId: reportId ?? '', detail: detail ?? '' }),
 };
+
+/**
+ * Fire-and-forget activity ping. Nothing on screen depends on it, and a failure
+ * is swallowed so a blocked request never disturbs the page.
+ */
+export function track(event: string, token?: string, reportId?: string, detail?: string): void {
+  void api.logEvent(event, token, reportId, detail).catch(() => undefined);
+}
 
 export interface FeedStats {
   total: number;

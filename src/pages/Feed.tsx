@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PostCard from '../components/PostCard';
 import { isConfigured } from '../config';
-import { api, SEVERITY_LABEL, SEVERITY_ORDER } from '../lib/api';
+import { api, SEVERITY_LABEL, SEVERITY_ORDER, track } from '../lib/api';
 import type { FeedStats, Post, Severity } from '../lib/api';
 import { DISTRICT_NAMES } from '../lib/places';
 import { useSession } from '../lib/session';
@@ -42,6 +42,17 @@ export default function Feed() {
     const timer = window.setInterval(() => void load(), 20_000);
     return () => window.clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    if (!isConfigured()) return;
+    try {
+      if (window.sessionStorage.getItem('potholewatch.seenFeed')) return;
+      window.sessionStorage.setItem('potholewatch.seenFeed', '1');
+    } catch {
+      /* storage blocked: still log once for this render */
+    }
+    track('feed.open', token ?? undefined);
+  }, [token]);
 
   const onLike = useCallback((id: string, likes: number, liked: boolean) => {
     setPosts((prev) => prev.map((post) => (post.id === id ? { ...post, likes, liked } : post)));
